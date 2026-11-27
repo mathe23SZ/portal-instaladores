@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal de Instaladores</title>
+    <link rel="icon" type="image/jpg" href="icone.jpg">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Configura o Tailwind para o modo escuro via classe
+        tailwind.config = { darkMode: 'class' };
+        
+        // Verifica o cache do navegador e aplica o tema IMEDIATAMENTE (Evita flash branco)
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    </script>
+    <!-- FontAwesome para os ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 min-h-screen flex flex-col transition-colors duration-200">
+
+    <!-- CABEÇALHO -->
+    <header class="bg-white dark:bg-slate-800 shadow-sm border-b border-slate-200 dark:border-slate-700 sticky top-0 z-10 transition-colors duration-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Portal Shop</h1>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Central de instaladores, ferramentas auxiliares e documentos úteis</p>
+                </div>
+                <div id="searchContainer" class="w-full md:w-auto flex items-center gap-2">
+                    <div class="w-full md:w-80 relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fa-solid fa-magnifying-glass text-slate-400"></i>
+                        </div>
+                        <input type="text" id="searchInput" 
+                            class="block w-full pl-10 pr-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg leading-5 bg-white dark:bg-slate-700 placeholder-slate-400 dark:placeholder-slate-400 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm transition-colors" 
+                            placeholder="Buscar sistema, documento ou versão...">
+                    </div>
+                    
+                    <!-- Botão de Atualizar -->
+                    <button id="btnRefresh" onclick="fetchCatalog(searchInput.value, true)" title="Sincronizar com Google Drive"
+                        class="p-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 hover:bg-slate-50 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 transition-colors w-10 h-10 flex items-center justify-center">
+                        <i id="refreshIcon" class="fa-solid fa-rotate"></i>
+                    </button>
+                    
+                    <!-- Botão de Modo Claro/Escuro -->
+                    <button id="themeToggleBtn" onclick="toggleTheme()" title="Alternar Tema Claro/Escuro"
+                        class="p-2 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 hover:bg-slate-50 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 transition-colors w-10 h-10 flex items-center justify-center">
+                        <i id="themeIcon" class="fa-solid fa-moon"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        
+        <!-- ESTADO DE CARREGAMENTO -->
+        <div id="loadingState" class="text-center py-16">
+            <i class="fa-solid fa-circle-notch fa-spin text-blue-600 dark:text-blue-500 text-3xl mb-3"></i>
+            <p class="text-sm text-slate-500 dark:text-slate-400 font-medium">Sincronizando arquivos com o Google Drive...</p>
+        </div>
+
+        <!-- TELA 1: VISÃO PRINCIPAL (GRID) -->
+        <div id="mainView" class="hidden">
+            <!-- Seção 1: Instaladores -->
+            <div id="systemsSection" class="mb-12">
+                <h2 class="text-xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-2 border-b border-slate-200 dark:border-slate-700 pb-2">
+                    <i class="fa-solid fa-download text-blue-600 dark:text-blue-500"></i> Instaladores
+                </h2>
+                <div id="systemsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
+            </div>
+
+            <!-- Seção 2: Ferramentas -->
+            <div id="toolsSection" class="mb-12">
+                <h2 class="text-xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-2 border-b border-slate-200 dark:border-slate-700 pb-2">
+                    <i class="fa-solid fa-toolbox text-purple-600 dark:text-purple-500"></i> Ferramentas Auxiliares
+                </h2>
+                <div id="toolsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
+            </div>
+
+            <!-- Seção 3: Documentos Úteis -->
+            <div id="documentsSection" class="mb-8">
+                <h2 class="text-xl font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-2 border-b border-slate-200 dark:border-slate-700 pb-2">
+                    <i class="fa-solid fa-book-open text-emerald-600 dark:text-emerald-500"></i> Documentos Úteis
+                </h2>
+                <div id="documentsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
+            </div>
+            
+            <!-- Estado Vazio (Nenhum resultado) -->
+            <div id="emptyState" class="hidden text-center py-12">
+                <div class="w-16 h-16 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fa-solid fa-folder-open text-slate-400 dark:text-slate-500 text-2xl"></i>
+                </div>
+                <h3 class="text-lg font-medium text-slate-900 dark:text-white">Nenhum item encontrado</h3>
+                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Tente buscar por outro termo ou versão.</p>
+            </div>
+        </div>
+
+        <!-- TELA 2: VISÃO DE SUBPASTAS / DETALHES -->
+        <div id="detailsView" class="hidden">
+            
+            <!-- Navegação e Breadcrumb -->
+            <div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <button id="btnBack" onclick="navigateBack()" class="inline-flex items-center gap-2 text-sm font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors">
+                    <i class="fa-solid fa-arrow-left"></i> Voltar
+                </button>
+                <div class="text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-lg flex items-center gap-1.5 overflow-hidden">
+                    <i class="fa-solid fa-folder-tree text-slate-400 dark:text-slate-500"></i>
+                    <span id="breadcrumbText" class="truncate whitespace-nowrap">Raiz</span>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors">
+                <div class="flex items-start gap-4">
+                    <div id="detailIconContainer" class="w-14 h-14 rounded-lg flex items-center justify-center flex-shrink-0">
+                        <i id="detailIcon" class="text-2xl"></i>
+                    </div>
+                    <div>
+                        <h2 id="detailTitle" class="text-2xl font-bold text-slate-900 dark:text-white"></h2>
+                        <p id="detailDescription" class="text-sm text-slate-600 dark:text-slate-400 mt-1"></p>
+                    </div>
+                </div>
+                <a id="driveFolderBtn" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-medium text-xs px-3.5 py-2 rounded-lg transition-colors whitespace-nowrap">
+                    <i class="fa-brands fa-google-drive text-emerald-600 dark:text-emerald-400"></i> Abrir Pasta no Drive
+                </a>
+            </div>
+
+            <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden transition-colors">
+                <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/50 flex justify-between items-center">
+                    <h3 class="font-semibold text-slate-900 dark:text-white">Arquivos Disponíveis</h3>
+                    <span id="filesCount" class="text-xs bg-slate-200 dark:bg-slate-600 text-slate-700 dark:text-slate-200 font-medium px-2.5 py-1 rounded-full"></span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 font-semibold">
+                                <th class="py-3 px-6">Versão / Item</th>
+                                <th class="py-3 px-6">Nome do Arquivo</th>
+                                <th class="py-3 px-6">Tamanho</th>
+                                <th class="py-3 px-6 text-right">Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="filesTableBody" class="divide-y divide-slate-100 dark:divide-slate-700/50"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        let systems = [];
+        let tools = [];
+        let documents = [];
+        let debounceTimer = null;
+
+        // Histórico de navegação dentro das subpastas
+        let navigationHistory = [];
+        let currentCategory = null;
+
+        const loadingState = document.getElementById('loadingState');
+        const mainView = document.getElementById('mainView');
+        const detailsView = document.getElementById('detailsView');
+        const searchContainer = document.getElementById('searchContainer');
+        const searchInput = document.getElementById('searchInput');
+        const refreshIcon = document.getElementById('refreshIcon');
+
+        const systemsSection = document.getElementById('systemsSection');
+        const toolsSection = document.getElementById('toolsSection');
+        const documentsSection = document.getElementById('documentsSection');
+        const systemsGrid = document.getElementById('systemsGrid');
+        const toolsGrid = document.getElementById('toolsGrid');
+        const documentsGrid = document.getElementById('documentsGrid');
+        const emptyState = document.getElementById('emptyState');
+
+        // Alterna entre modo Claro e Escuro
+        function toggleTheme() {
+            const html = document.documentElement;
+            const icon = document.getElementById('themeIcon');
+            
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                localStorage.theme = 'light';
+                icon.classList.remove('fa-sun');
+                icon.classList.add('fa-moon');
+            } else {
+                html.classList.add('dark');
+                localStorage.theme = 'dark';
+                icon.classList.remove('fa-moon');
+                icon.classList.add('fa-sun');
+            }
+        }
+
+        // Ajusta o ícone do botão logo que o HTML carregar
+        document.addEventListener('DOMContentLoaded', () => {
+            const icon = document.getElementById('themeIcon');
+            if (document.documentElement.classList.contains('dark')) {
+                icon.classList.remove('fa-moon');
+                icon.classList.add('fa-sun');
+            }
+        });
+
+        // Consome o endpoint do backend Node.js
+        async function fetchCatalog(query = '', forceRefresh = false) {
+            try {
+                if (forceRefresh) refreshIcon.classList.add('fa-spin');
+
+                const url = `/api/catalog?q=${encodeURIComponent(query)}${forceRefresh ? '&refresh=true' : ''}`;
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('Falha ao buscar dados da API');
+
+                const data = await response.json();
+                systems = data.systems || [];
+                tools = data.tools || [];
+                documents = data.documents || [];
+
+                loadingState.classList.add('hidden');
+                updateView(systems, tools, documents, query);
+            } catch (error) {
+                console.error('Erro:', error);
+                loadingState.innerHTML = `
+                    <p class="text-red-600 dark:text-red-500 font-semibold">Erro ao comunicar com o servidor Node.js.</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Verifique se o backend está rodando e se o credentials.json está configurado.</p>
+                `;
+            } finally {
+                refreshIcon.classList.remove('fa-spin');
+            }
+        }
+
+        function renderGrid(dataArray, gridContainer) {
+            gridContainer.innerHTML = ''; 
+
+            dataArray.forEach(item => {
+                const totalFiles = item.files ? item.files.length : 0;
+                const descText = item.description ? item.description : 'Acesse a pasta para visualizar os arquivos disponíveis.';
+
+                const card = document.createElement('div');
+                card.className = "bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 hover:shadow-md transition-all flex flex-col h-full";
+                
+                card.innerHTML = `
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="w-12 h-12 rounded-lg ${item.bg} flex items-center justify-center flex-shrink-0">
+                            <i class="${item.icon} ${item.color} text-xl"></i>
+                        </div>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-200">
+                            ${totalFiles} arquivo(s)
+                        </span>
+                    </div>
+                    <div class="flex-grow">
+                        <h3 class="text-lg font-semibold text-slate-900 dark:text-white mb-1">${item.name}</h3>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 line-clamp-3 mb-4">${descText}</p>
+                    </div>
+                    <div class="mt-auto pt-4 border-t border-slate-100 dark:border-slate-700">
+                        <button onclick="openDetails(${item.id})" class="w-full flex justify-center items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors">
+                            <i class="fa-solid fa-folder-open"></i> Abrir Pasta
+                        </button>
+                    </div>
+                `;
+                gridContainer.appendChild(card);
+            });
+        }
+
+        function updateView(filteredSystems, filteredTools, filteredDocuments, searchTerm = '') {
+            const hasSystems = filteredSystems.length > 0;
+            const hasTools = filteredTools.length > 0;
+            const hasDocuments = filteredDocuments.length > 0;
+
+            if (!hasSystems && !hasTools && !hasDocuments) {
+                systemsSection.classList.add('hidden');
+                toolsSection.classList.add('hidden');
+                documentsSection.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                mainView.classList.remove('hidden');
+                detailsView.classList.add('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            if (searchTerm) {
+                const totalItems = [...filteredSystems, ...filteredTools, ...filteredDocuments];
+                if (totalItems.length === 1) {
+                    const item = totalItems[0];
+                    const categoryNameMatches = item.name.toLowerCase().includes(searchTerm.toLowerCase());
+                    
+                    if (!categoryNameMatches && item.files && item.files.length > 0) {
+                        openDetails(item.id, item.files);
+                        return;
+                    }
+                }
+            }
+
+            mainView.classList.remove('hidden');
+            detailsView.classList.add('hidden');
+
+            if (hasSystems) {
+                systemsSection.classList.remove('hidden');
+                renderGrid(filteredSystems, systemsGrid);
+            } else {
+                systemsSection.classList.add('hidden');
+            }
+
+            if (hasTools) {
+                toolsSection.classList.remove('hidden');
+                renderGrid(filteredTools, toolsGrid);
+            } else {
+                toolsSection.classList.add('hidden');
+            }
+
+            if (hasDocuments) {
+                documentsSection.classList.remove('hidden');
+                renderGrid(filteredDocuments, documentsGrid);
+            } else {
+                documentsSection.classList.add('hidden');
+            }
+        }
+
+        function openDetails(id, preFilteredFiles = null) {
+            const item = systems.find(s => s.id === id) ||
+                         tools.find(t => t.id === id) ||
+                         documents.find(d => d.id === id);
+            if (!item) return;
+
+            currentCategory = item;
+            navigationHistory = []; 
+
+            const rootState = {
+                title: item.name,
+                folderId: item.folderId,
+                driveLink: item.driveLink,
+                files: preFilteredFiles || item.files || []
+            };
+
+            navigationHistory.push(rootState);
+            renderDetailsView(rootState);
+
+            mainView.classList.add('hidden');
+            searchContainer.classList.add('hidden');
+            detailsView.classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderDetailsView(state) {
+            document.getElementById('detailTitle').innerText = state.title;
+            document.getElementById('detailDescription').innerText = currentCategory.description || '';
+            document.getElementById('detailIcon').className = `${currentCategory.icon} ${currentCategory.color}`;
+            document.getElementById('detailIconContainer').className = `w-14 h-14 rounded-lg ${currentCategory.bg} flex items-center justify-center flex-shrink-0`;
+            document.getElementById('filesCount').innerText = `${state.files ? state.files.length : 0} item(ns)`;
+            document.getElementById('driveFolderBtn').href = state.driveLink || "#";
+
+            const pathText = navigationHistory.map(h => h.title).join(' / ');
+            document.getElementById('breadcrumbText').innerText = pathText;
+
+            const tableBody = document.getElementById('filesTableBody');
+            tableBody.innerHTML = '';
+
+            if (state.files && state.files.length > 0) {
+                state.files.forEach(file => {
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors";
+
+                    let actionButton = '';
+                    if (file.isFolder) {
+                        actionButton = `<button onclick="enterSubfolder('${file.id}', '${file.filename.replace(/'/g, "\\'")}')" 
+                              class="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs px-3 py-1.5 rounded-lg transition-colors">
+                              <i class="fa-solid fa-folder-open"></i> Abrir
+                           </button>`;
+                    } else if (file.isOnlineDoc) {
+                        actionButton = `<a href="${file.directLink}" target="_blank" rel="noopener noreferrer" 
+                              class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs px-3 py-1.5 rounded-lg transition-colors">
+                              <i class="fa-solid fa-arrow-up-right-from-square"></i> Visualizar
+                           </a>`;
+                    } else {
+                        actionButton = `<a href="${file.directLink}" target="_blank" rel="noopener noreferrer" 
+                              class="inline-flex items-center gap-1.5 bg-green-600 hover:bg-green-700 text-white font-medium text-xs px-3 py-1.5 rounded-lg transition-colors">
+                              <i class="fa-solid fa-download"></i> Baixar
+                           </a>`;
+                    }
+
+                    const fileIcon = file.isFolder 
+                        ? `<i class="fa-solid fa-folder text-amber-500 mr-2"></i>`
+                        : (file.isOnlineDoc
+                            ? `<i class="fa-solid fa-file-word text-emerald-500 mr-2"></i>`
+                            : `<i class="fa-regular fa-file-lines text-slate-400 dark:text-slate-500 mr-2"></i>`);
+
+                    tr.innerHTML = `
+                        <td class="py-3 px-6 font-semibold text-slate-800 dark:text-slate-200">${file.version}</td>
+                        <td class="py-3 px-6 text-sm font-bold text-slate-900 dark:text-white flex items-center">${fileIcon} ${file.filename}</td>
+                        <td class="py-3 px-6 text-slate-500 dark:text-slate-400">${file.size}</td>
+                        <td class="py-3 px-6 text-right">${actionButton}</td>
+                    `;
+                    tableBody.appendChild(tr);
+                });
+            } else {
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="py-6 text-center text-slate-400 dark:text-slate-500">Nenhum arquivo encontrado nesta pasta.</td>
+                    </tr>
+                `;
+            }
+        }
+
+        async function enterSubfolder(folderId, folderName) {
+            const tableBody = document.getElementById('filesTableBody');
+            tableBody.innerHTML = `
+                <tr>
+                    <td colspan="4" class="py-8 text-center text-slate-400 dark:text-slate-500">
+                        <i class="fa-solid fa-circle-notch fa-spin text-blue-600 dark:text-blue-500 text-xl mr-2"></i> Carregando arquivos...
+                    </td>
+                </tr>
+            `;
+
+            try {
+                const res = await fetch(`/api/folder/${encodeURIComponent(folderId)}`);
+                if (!res.ok) throw new Error('Erro ao listar subpasta');
+                
+                const data = await res.json();
+                const nextState = {
+                    title: folderName,
+                    folderId: folderId,
+                    driveLink: `https://drive.google.com/drive/folders/${folderId}`,
+                    files: data.files || []
+                };
+
+                navigationHistory.push(nextState);
+                renderDetailsView(nextState);
+            } catch (err) {
+                console.error(err);
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="py-6 text-center text-red-500">Erro ao abrir subpasta. Tente novamente.</td>
+                    </tr>
+                `;
+            }
+        }
+
+        function navigateBack() {
+            if (navigationHistory.length > 1) {
+                navigationHistory.pop();
+                const previousState = navigationHistory[navigationHistory.length - 1];
+                renderDetailsView(previousState);
+            } else {
+                navigationHistory = [];
+                currentCategory = null;
+                detailsView.classList.add('hidden');
+                mainView.classList.remove('hidden');
+                searchContainer.classList.remove('hidden');
+            }
+        }
+
+        function closeDetails() {
+            navigateBack();
+        }
+
+        searchInput.addEventListener('input', (e) => {
+            clearTimeout(debounceTimer);
+            const searchTerm = e.target.value;
+            debounceTimer = setTimeout(() => {
+                fetchCatalog(searchTerm);
+            }, 300);
+        });
+
+        fetchCatalog();
+    </script>
+</body>
+</html>

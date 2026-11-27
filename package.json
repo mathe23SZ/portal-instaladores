@@ -1,0 +1,13 @@
+{
+  "name": "portal-instaladores",
+  "version": "1.0.0",
+  "main": "server.js",
+  "type": "commonjs",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^4.22.3",
+    "express-rate-limit": "^8.7.4",
+    "googleapis": "^128.0.0",
+    "helmet": "^8.3.0"
+  }
+}

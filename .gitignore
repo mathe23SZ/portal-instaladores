@@ -1,0 +1,16 @@
+# Dependencias
+node_modules/
+
+# Credenciais
+.env
+credentials.json
+*.json
+!package.json
+!package-lock.json
+!categories.example.json
+
+# Scripts locais do Windows
+*.bat
+
+*.log
+Thumbs.db

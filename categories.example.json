@@ -1,0 +1,51 @@
+{
+  "systems": [
+    {
+      "id": 1,
+      "name": "Sistema ERP",
+      "description": "Instaladores principais, atualizações e backups de base padrão.",
+      "icon": "fa-solid fa-boxes-stacked",
+      "color": "text-green-600",
+      "bg": "bg-green-100",
+      "folderId": "SEU_FOLDER_ID_AQUI"
+    },
+    {
+      "id": 2,
+      "name": "Frente de Caixa (PDV)",
+      "description": "Arquivos e instaladores para terminais de caixa.",
+      "icon": "fa-solid fa-cash-register",
+      "color": "text-red-600",
+      "bg": "bg-red-100",
+      "folderId": "SEU_FOLDER_ID_AQUI"
+    },
+    {
+      "id": 3,
+      "name": "Drivers de Impressão",
+      "description": "Drivers térmicos e utilitários de spooler.",
+      "icon": "fa-solid fa-print",
+      "color": "text-purple-600",
+      "bg": "bg-purple-100",
+      "folderId": "SEU_FOLDER_ID_AQUI"
+    }
+  ],
+  "tools": [
+    {
+      "id": 101,
+      "name": "Scripts de Diagnóstico",
+      "description": "Utilitários para validação de banco de dados e rede.",
+      "icon": "fa-solid fa-shield-halved",
+      "color": "text-indigo-600",
+      "bg": "bg-indigo-100",
+      "folderId": "SEU_FOLDER_ID_AQUI"
+    },
+    {
+      "id": 102,
+      "name": "Layouts e Relatórios",
+      "description": "Arquivos de formatação e modelos padronizados.",
+      "icon": "fa-solid fa-pen-ruler",
+      "color": "text-blue-600",
+      "bg": "bg-blue-100",
+      "folderId": "SEU_FOLDER_ID_AQUI"
+    }
+  ]
+}
