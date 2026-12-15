@@ -158,28 +158,33 @@
 
     </main>
 
-    <!-- MODAL VISUALIZADOR DE PDF -->
-    <div id="pdfModal" onclick="if (event.target === this) closePdfViewer()"
+    <!-- MODAL VISUALIZADOR DE MÍDIA (PDF E IMAGENS) -->
+    <div id="mediaModal" onclick="if (event.target === this) closeMediaViewer()"
          class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
         <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xl w-full max-w-6xl h-[92vh] flex flex-col overflow-hidden transition-colors">
             <!-- Barra Superior do Modal -->
             <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/90">
                 <div class="flex items-center gap-2.5 min-w-0">
-                    <i class="fa-solid fa-file-pdf text-red-500 text-lg flex-shrink-0"></i>
-                    <h3 id="pdfModalTitle" class="font-semibold text-sm sm:text-base text-slate-900 dark:text-white truncate">Documento PDF</h3>
+                    <i id="mediaModalIcon" class="fa-solid fa-file-pdf text-red-500 text-lg flex-shrink-0"></i>
+                    <h3 id="mediaModalTitle" class="font-semibold text-sm sm:text-base text-slate-900 dark:text-white truncate">Visualizador</h3>
                 </div>
                 <div class="flex items-center gap-2 flex-shrink-0">
-                    <a id="pdfNewTabBtn" href="#" target="_blank" rel="noopener noreferrer" title="Abrir em nova aba"
+                    <button id="mediaZoomBtn" type="button" onclick="toggleImageZoom()" title="Alternar Zoom"
+                            class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-lg transition-colors">
+                        <i id="mediaZoomIcon" class="fa-solid fa-magnifying-glass-plus"></i>
+                        <span id="mediaZoomLabel" class="hidden sm:inline">Ampliar</span>
+                    </button>
+                    <a id="mediaNewTabBtn" href="#" target="_blank" rel="noopener noreferrer" title="Abrir em nova aba"
                        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-lg transition-colors">
                         <i class="fa-solid fa-up-right-from-square"></i>
                         <span class="hidden sm:inline">Nova aba</span>
                     </a>
-                    <a id="pdfDownloadBtn" href="#" target="_blank" rel="noopener noreferrer" title="Baixar PDF"
+                    <a id="mediaDownloadBtn" href="#" target="_blank" rel="noopener noreferrer" title="Baixar arquivo"
                        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors">
                         <i class="fa-solid fa-download"></i>
                         <span class="hidden sm:inline">Baixar</span>
                     </a>
-                    <button onclick="closePdfViewer()" title="Fechar (Esc)"
+                    <button type="button" onclick="closeMediaViewer()" title="Fechar (Esc)"
                             class="inline-flex items-center justify-center w-8 h-8 text-sm bg-red-100 dark:bg-red-900/40 hover:bg-red-200 dark:hover:bg-red-900/70 text-red-700 dark:text-red-300 rounded-lg transition-colors">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
@@ -187,12 +192,28 @@
             </div>
 
             <!-- Área do Visualizador -->
-            <div class="relative flex-1 bg-slate-100 dark:bg-slate-900">
-                <div id="pdfLoading" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-100 dark:bg-slate-900 z-10">
+            <div class="relative flex-1 bg-slate-100 dark:bg-slate-900 overflow-hidden">
+                <!-- Carregando -->
+                <div id="mediaLoading" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-100 dark:bg-slate-900 z-10">
                     <i class="fa-solid fa-circle-notch fa-spin text-blue-600 dark:text-blue-500 text-3xl mb-3"></i>
-                    <p class="text-sm text-slate-500 dark:text-slate-400 font-medium">Carregando documento PDF...</p>
+                    <p id="mediaLoadingText" class="text-sm text-slate-500 dark:text-slate-400 font-medium">Carregando arquivo...</p>
                 </div>
-                <iframe id="pdfFrame" class="w-full h-full border-0" title="Visualizador de PDF"></iframe>
+
+                <!-- Erro ao carregar -->
+                <div id="mediaError" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-slate-100 dark:bg-slate-900 z-10 p-6 text-center">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-500 text-3xl mb-3"></i>
+                    <p class="text-sm font-semibold text-slate-800 dark:text-slate-200">Não foi possível exibir este arquivo no visualizador.</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Use os botões acima para abrir em uma nova aba ou fazer o download.</p>
+                </div>
+
+                <!-- Visualizador de PDF -->
+                <iframe id="pdfFrame" class="hidden w-full h-full border-0" title="Visualizador de PDF"></iframe>
+
+                <!-- Visualizador de Imagem -->
+                <div id="imageViewerContainer" class="hidden w-full h-full overflow-auto flex p-4">
+                    <img id="imagePreview" onclick="toggleImageZoom()" alt="Pré-visualização da imagem"
+                         class="m-auto max-w-full max-h-full object-contain rounded-lg shadow-lg cursor-zoom-in select-none" />
+                </div>
             </div>
         </div>
     </div>
@@ -206,6 +227,7 @@
         // Histórico de navegação dentro das subpastas
         let navigationHistory = [];
         let currentCategory = null;
+        let isImageZoomed = false;
 
         const loadingState = document.getElementById('loadingState');
         const mainView = document.getElementById('mainView');
@@ -222,42 +244,118 @@
         const documentsGrid = document.getElementById('documentsGrid');
         const emptyState = document.getElementById('emptyState');
 
-        const pdfModal = document.getElementById('pdfModal');
-        const pdfModalTitle = document.getElementById('pdfModalTitle');
+        const mediaModal = document.getElementById('mediaModal');
+        const mediaModalIcon = document.getElementById('mediaModalIcon');
+        const mediaModalTitle = document.getElementById('mediaModalTitle');
+        const mediaLoading = document.getElementById('mediaLoading');
+        const mediaLoadingText = document.getElementById('mediaLoadingText');
+        const mediaError = document.getElementById('mediaError');
+        const mediaZoomBtn = document.getElementById('mediaZoomBtn');
+        const mediaZoomIcon = document.getElementById('mediaZoomIcon');
+        const mediaZoomLabel = document.getElementById('mediaZoomLabel');
+        const mediaNewTabBtn = document.getElementById('mediaNewTabBtn');
+        const mediaDownloadBtn = document.getElementById('mediaDownloadBtn');
         const pdfFrame = document.getElementById('pdfFrame');
-        const pdfLoading = document.getElementById('pdfLoading');
-        const pdfNewTabBtn = document.getElementById('pdfNewTabBtn');
-        const pdfDownloadBtn = document.getElementById('pdfDownloadBtn');
+        const imageViewerContainer = document.getElementById('imageViewerContainer');
+        const imagePreview = document.getElementById('imagePreview');
 
-        // Oculta o spinner assim que o PDF terminar de carregar no iframe
+        // Oculta o spinner assim que o PDF terminar de carregar
         pdfFrame.addEventListener('load', () => {
             if (pdfFrame.getAttribute('src')) {
-                pdfLoading.classList.add('hidden');
+                mediaLoading.classList.add('hidden');
             }
         });
 
-        function openPdfViewer(fileId, filename, downloadUrl) {
+        // Oculta o spinner assim que a imagem terminar de carregar
+        imagePreview.addEventListener('load', () => {
+            if (imagePreview.getAttribute('src')) {
+                mediaLoading.classList.add('hidden');
+                mediaError.classList.add('hidden');
+            }
+        });
+
+        // Exibe aviso amigável se a imagem falhar
+        imagePreview.addEventListener('error', () => {
+            if (imagePreview.getAttribute('src')) {
+                mediaLoading.classList.add('hidden');
+                mediaError.classList.remove('hidden');
+            }
+        });
+
+        function applyImageZoomState() {
+            if (isImageZoomed) {
+                imagePreview.classList.remove('max-w-full', 'max-h-full', 'object-contain', 'cursor-zoom-in');
+                imagePreview.classList.add('max-w-none', 'max-h-none', 'cursor-zoom-out');
+                mediaZoomIcon.className = 'fa-solid fa-magnifying-glass-minus';
+                mediaZoomLabel.textContent = 'Ajustar';
+            } else {
+                imagePreview.classList.remove('max-w-none', 'max-h-none', 'cursor-zoom-out');
+                imagePreview.classList.add('max-w-full', 'max-h-full', 'object-contain', 'cursor-zoom-in');
+                mediaZoomIcon.className = 'fa-solid fa-magnifying-glass-plus';
+                mediaZoomLabel.textContent = 'Ampliar';
+            }
+        }
+
+        function toggleImageZoom() {
+            if (imageViewerContainer.classList.contains('hidden')) return;
+            isImageZoomed = !isImageZoomed;
+            applyImageZoomState();
+        }
+
+        function openMediaViewer(fileId, filename, downloadUrl, type) {
             const previewUrl = `/api/preview/${encodeURIComponent(fileId)}`;
-            pdfModalTitle.textContent = filename;
-            pdfNewTabBtn.href = previewUrl;
-            pdfDownloadBtn.href = downloadUrl || '#';
-            pdfLoading.classList.remove('hidden');
-            pdfFrame.src = previewUrl;
-            pdfModal.classList.remove('hidden');
+            mediaModalTitle.textContent = filename;
+            mediaNewTabBtn.href = previewUrl;
+            mediaDownloadBtn.href = downloadUrl || '#';
+
+            mediaError.classList.add('hidden');
+            mediaLoading.classList.remove('hidden');
+
+            // Reseta ambos os visualizadores antes de abrir o tipo correto
+            pdfFrame.classList.add('hidden');
+            pdfFrame.removeAttribute('src');
+            imageViewerContainer.classList.add('hidden');
+            imagePreview.removeAttribute('src');
+            isImageZoomed = false;
+            applyImageZoomState();
+
+            if (type === 'image') {
+                mediaModalIcon.className = 'fa-solid fa-file-image text-sky-500 text-lg flex-shrink-0';
+                mediaLoadingText.textContent = 'Carregando imagem...';
+                mediaZoomBtn.classList.remove('hidden');
+                imageViewerContainer.classList.remove('hidden');
+                imagePreview.alt = filename;
+                imagePreview.src = previewUrl;
+            } else {
+                mediaModalIcon.className = 'fa-solid fa-file-pdf text-red-500 text-lg flex-shrink-0';
+                mediaLoadingText.textContent = 'Carregando documento PDF...';
+                mediaZoomBtn.classList.add('hidden');
+                pdfFrame.classList.remove('hidden');
+                pdfFrame.src = previewUrl;
+            }
+
+            mediaModal.classList.remove('hidden');
             document.body.classList.add('overflow-hidden');
         }
 
-        function closePdfViewer() {
-            pdfModal.classList.add('hidden');
+        function closeMediaViewer() {
+            mediaModal.classList.add('hidden');
             pdfFrame.removeAttribute('src');
-            pdfLoading.classList.add('hidden');
+            imagePreview.removeAttribute('src');
+            pdfFrame.classList.add('hidden');
+            imageViewerContainer.classList.add('hidden');
+            mediaLoading.classList.add('hidden');
+            mediaError.classList.add('hidden');
+            mediaZoomBtn.classList.add('hidden');
+            isImageZoomed = false;
+            applyImageZoomState();
             document.body.classList.remove('overflow-hidden');
         }
 
         // Fecha o modal ao pressionar a tecla ESC
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && !pdfModal.classList.contains('hidden')) {
-                closePdfViewer();
+            if (e.key === 'Escape' && !mediaModal.classList.contains('hidden')) {
+                closeMediaViewer();
             }
         });
 
@@ -447,7 +545,10 @@
                     const tr = document.createElement('tr');
                     tr.className = "hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors";
 
-                    const isPdf = Boolean(file.isPdf || (file.filename && file.filename.toLowerCase().endsWith('.pdf')));
+                    const lowerName = (file.filename || '').toLowerCase();
+                    const isPdf = Boolean(file.isPdf || lowerName.endsWith('.pdf'));
+                    const isImage = Boolean(file.isImage || /\.(jpe?g|png|webp|gif)$/i.test(lowerName));
+                    const canPreview = isPdf || isImage;
 
                     let actionButton = '';
                     if (file.isFolder) {
@@ -460,14 +561,14 @@
                               class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs px-3 py-1.5 rounded-lg transition-colors">
                               <i class="fa-solid fa-arrow-up-right-from-square"></i> Visualizar
                            </a>`;
-                    } else if (isPdf) {
+                    } else if (canPreview) {
                         actionButton = `
                             <div class="inline-flex items-center justify-end gap-2">
                                 <button type="button"
-                                    class="btn-preview-pdf inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs px-3 py-1.5 rounded-lg transition-colors">
+                                    class="btn-preview-media inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs px-3 py-1.5 rounded-lg transition-colors">
                                     <i class="fa-solid fa-eye"></i> Visualizar
                                 </button>
-                                <a href="${file.directLink}" target="_blank" rel="noopener noreferrer" title="Baixar PDF"
+                                <a href="${file.directLink}" target="_blank" rel="noopener noreferrer" title="Baixar arquivo"
                                     class="inline-flex items-center justify-center bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-medium text-xs px-2.5 py-1.5 rounded-lg transition-colors">
                                     <i class="fa-solid fa-download"></i>
                                 </a>
@@ -479,13 +580,16 @@
                            </a>`;
                     }
 
-                    const fileIcon = file.isFolder 
-                        ? `<i class="fa-solid fa-folder text-amber-500 mr-2"></i>`
-                        : (file.isOnlineDoc
-                            ? `<i class="fa-solid fa-file-word text-emerald-500 mr-2"></i>`
-                            : (isPdf
-                                ? `<i class="fa-solid fa-file-pdf text-red-500 mr-2"></i>`
-                                : `<i class="fa-regular fa-file-lines text-slate-400 dark:text-slate-500 mr-2"></i>`));
+                    let fileIcon = `<i class="fa-regular fa-file-lines text-slate-400 dark:text-slate-500 mr-2"></i>`;
+                    if (file.isFolder) {
+                        fileIcon = `<i class="fa-solid fa-folder text-amber-500 mr-2"></i>`;
+                    } else if (file.isOnlineDoc) {
+                        fileIcon = `<i class="fa-solid fa-file-word text-emerald-500 mr-2"></i>`;
+                    } else if (isPdf) {
+                        fileIcon = `<i class="fa-solid fa-file-pdf text-red-500 mr-2"></i>`;
+                    } else if (isImage) {
+                        fileIcon = `<i class="fa-solid fa-file-image text-sky-500 mr-2"></i>`;
+                    }
 
                     tr.innerHTML = `
                         <td class="py-3 px-6 font-semibold text-slate-800 dark:text-slate-200">${file.version}</td>
@@ -494,11 +598,11 @@
                         <td class="py-3 px-6 text-right">${actionButton}</td>
                     `;
 
-                    if (isPdf) {
-                        const previewBtn = tr.querySelector('.btn-preview-pdf');
+                    if (canPreview) {
+                        const previewBtn = tr.querySelector('.btn-preview-media');
                         if (previewBtn) {
                             previewBtn.addEventListener('click', () => {
-                                openPdfViewer(file.id, file.filename, file.directLink);
+                                openMediaViewer(file.id, file.filename, file.directLink, isImage ? 'image' : 'pdf');
                             });
                         }
                     }
