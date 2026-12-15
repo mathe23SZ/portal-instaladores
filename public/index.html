@@ -158,6 +158,45 @@
 
     </main>
 
+    <!-- MODAL VISUALIZADOR DE PDF -->
+    <div id="pdfModal" onclick="if (event.target === this) closePdfViewer()"
+         class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xl w-full max-w-6xl h-[92vh] flex flex-col overflow-hidden transition-colors">
+            <!-- Barra Superior do Modal -->
+            <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/90">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <i class="fa-solid fa-file-pdf text-red-500 text-lg flex-shrink-0"></i>
+                    <h3 id="pdfModalTitle" class="font-semibold text-sm sm:text-base text-slate-900 dark:text-white truncate">Documento PDF</h3>
+                </div>
+                <div class="flex items-center gap-2 flex-shrink-0">
+                    <a id="pdfNewTabBtn" href="#" target="_blank" rel="noopener noreferrer" title="Abrir em nova aba"
+                       class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-lg transition-colors">
+                        <i class="fa-solid fa-up-right-from-square"></i>
+                        <span class="hidden sm:inline">Nova aba</span>
+                    </a>
+                    <a id="pdfDownloadBtn" href="#" target="_blank" rel="noopener noreferrer" title="Baixar PDF"
+                       class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors">
+                        <i class="fa-solid fa-download"></i>
+                        <span class="hidden sm:inline">Baixar</span>
+                    </a>
+                    <button onclick="closePdfViewer()" title="Fechar (Esc)"
+                            class="inline-flex items-center justify-center w-8 h-8 text-sm bg-red-100 dark:bg-red-900/40 hover:bg-red-200 dark:hover:bg-red-900/70 text-red-700 dark:text-red-300 rounded-lg transition-colors">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Área do Visualizador -->
+            <div class="relative flex-1 bg-slate-100 dark:bg-slate-900">
+                <div id="pdfLoading" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-100 dark:bg-slate-900 z-10">
+                    <i class="fa-solid fa-circle-notch fa-spin text-blue-600 dark:text-blue-500 text-3xl mb-3"></i>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 font-medium">Carregando documento PDF...</p>
+                </div>
+                <iframe id="pdfFrame" class="w-full h-full border-0" title="Visualizador de PDF"></iframe>
+            </div>
+        </div>
+    </div>
+
     <script>
         let systems = [];
         let tools = [];
@@ -182,6 +221,45 @@
         const toolsGrid = document.getElementById('toolsGrid');
         const documentsGrid = document.getElementById('documentsGrid');
         const emptyState = document.getElementById('emptyState');
+
+        const pdfModal = document.getElementById('pdfModal');
+        const pdfModalTitle = document.getElementById('pdfModalTitle');
+        const pdfFrame = document.getElementById('pdfFrame');
+        const pdfLoading = document.getElementById('pdfLoading');
+        const pdfNewTabBtn = document.getElementById('pdfNewTabBtn');
+        const pdfDownloadBtn = document.getElementById('pdfDownloadBtn');
+
+        // Oculta o spinner assim que o PDF terminar de carregar no iframe
+        pdfFrame.addEventListener('load', () => {
+            if (pdfFrame.getAttribute('src')) {
+                pdfLoading.classList.add('hidden');
+            }
+        });
+
+        function openPdfViewer(fileId, filename, downloadUrl) {
+            const previewUrl = `/api/preview/${encodeURIComponent(fileId)}`;
+            pdfModalTitle.textContent = filename;
+            pdfNewTabBtn.href = previewUrl;
+            pdfDownloadBtn.href = downloadUrl || '#';
+            pdfLoading.classList.remove('hidden');
+            pdfFrame.src = previewUrl;
+            pdfModal.classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+        }
+
+        function closePdfViewer() {
+            pdfModal.classList.add('hidden');
+            pdfFrame.removeAttribute('src');
+            pdfLoading.classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+        }
+
+        // Fecha o modal ao pressionar a tecla ESC
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !pdfModal.classList.contains('hidden')) {
+                closePdfViewer();
+            }
+        });
 
         // Alterna entre modo Claro e Escuro
         function toggleTheme() {
@@ -369,6 +447,8 @@
                     const tr = document.createElement('tr');
                     tr.className = "hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors";
 
+                    const isPdf = Boolean(file.isPdf || (file.filename && file.filename.toLowerCase().endsWith('.pdf')));
+
                     let actionButton = '';
                     if (file.isFolder) {
                         actionButton = `<button onclick="enterSubfolder('${file.id}', '${file.filename.replace(/'/g, "\\'")}')" 
@@ -380,6 +460,18 @@
                               class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs px-3 py-1.5 rounded-lg transition-colors">
                               <i class="fa-solid fa-arrow-up-right-from-square"></i> Visualizar
                            </a>`;
+                    } else if (isPdf) {
+                        actionButton = `
+                            <div class="inline-flex items-center justify-end gap-2">
+                                <button type="button"
+                                    class="btn-preview-pdf inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs px-3 py-1.5 rounded-lg transition-colors">
+                                    <i class="fa-solid fa-eye"></i> Visualizar
+                                </button>
+                                <a href="${file.directLink}" target="_blank" rel="noopener noreferrer" title="Baixar PDF"
+                                    class="inline-flex items-center justify-center bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-medium text-xs px-2.5 py-1.5 rounded-lg transition-colors">
+                                    <i class="fa-solid fa-download"></i>
+                                </a>
+                            </div>`;
                     } else {
                         actionButton = `<a href="${file.directLink}" target="_blank" rel="noopener noreferrer" 
                               class="inline-flex items-center gap-1.5 bg-green-600 hover:bg-green-700 text-white font-medium text-xs px-3 py-1.5 rounded-lg transition-colors">
@@ -391,7 +483,9 @@
                         ? `<i class="fa-solid fa-folder text-amber-500 mr-2"></i>`
                         : (file.isOnlineDoc
                             ? `<i class="fa-solid fa-file-word text-emerald-500 mr-2"></i>`
-                            : `<i class="fa-regular fa-file-lines text-slate-400 dark:text-slate-500 mr-2"></i>`);
+                            : (isPdf
+                                ? `<i class="fa-solid fa-file-pdf text-red-500 mr-2"></i>`
+                                : `<i class="fa-regular fa-file-lines text-slate-400 dark:text-slate-500 mr-2"></i>`));
 
                     tr.innerHTML = `
                         <td class="py-3 px-6 font-semibold text-slate-800 dark:text-slate-200">${file.version}</td>
@@ -399,6 +493,16 @@
                         <td class="py-3 px-6 text-slate-500 dark:text-slate-400">${file.size}</td>
                         <td class="py-3 px-6 text-right">${actionButton}</td>
                     `;
+
+                    if (isPdf) {
+                        const previewBtn = tr.querySelector('.btn-preview-pdf');
+                        if (previewBtn) {
+                            previewBtn.addEventListener('click', () => {
+                                openPdfViewer(file.id, file.filename, file.directLink);
+                            });
+                        }
+                    }
+
                     tableBody.appendChild(tr);
                 });
             } else {

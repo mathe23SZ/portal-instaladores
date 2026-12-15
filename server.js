@@ -105,31 +105,31 @@ const DEMO_CATEGORIES = {
 
 const DEMO_FILES = {
     demo_folder_erp_01: [
-        { id: "demo_sub_erp_v250", isFolder: true, isOnlineDoc: false, version: "v2.5.0", filename: "v2.5.0", size: "Subpasta", directLink: "#" },
-        { id: "demo_file_erp_bak", isFolder: false, isOnlineDoc: false, version: "-", filename: "BASE_PADRAO_DEMO.backup", size: "12.4 MB", directLink: "#" }
+        { id: "demo_sub_erp_v250", isFolder: true, isOnlineDoc: false, isPdf: false, version: "v2.5.0", filename: "v2.5.0", size: "Subpasta", directLink: "#" },
+        { id: "demo_file_erp_bak", isFolder: false, isOnlineDoc: false, isPdf: false, version: "-", filename: "BASE_PADRAO_DEMO.backup", size: "12.4 MB", directLink: "#" }
     ],
     demo_sub_erp_v250: [
-        { id: "demo_file_erp_exe", isFolder: false, isOnlineDoc: false, version: "v2.5.0", filename: "Instalador_ERP_v2.5.0.exe", size: "184.2 MB", directLink: "#" },
-        { id: "demo_file_erp_pdf", isFolder: false, isOnlineDoc: false, version: "v2.5.0", filename: "Notas_da_Versao_2.5.0.pdf", size: "1.8 MB", directLink: "#" }
+        { id: "demo_file_erp_exe", isFolder: false, isOnlineDoc: false, isPdf: false, version: "v2.5.0", filename: "Instalador_ERP_v2.5.0.exe", size: "184.2 MB", directLink: "#" },
+        { id: "demo_file_erp_pdf", isFolder: false, isOnlineDoc: false, isPdf: true, version: "v2.5.0", filename: "Notas_da_Versao_2.5.0.pdf", size: "1.8 MB", directLink: "#" }
     ],
     demo_folder_pdv_02: [
-        { id: "demo_file_pdv_42", isFolder: false, isOnlineDoc: false, version: "v4.2.1", filename: "Instalador_PDV_v4.2.1.exe", size: "96.5 MB", directLink: "#" }
+        { id: "demo_file_pdv_42", isFolder: false, isOnlineDoc: false, isPdf: false, version: "v4.2.1", filename: "Instalador_PDV_v4.2.1.exe", size: "96.5 MB", directLink: "#" }
     ],
     demo_folder_drv_03: [
-        { id: "demo_file_drv_80", isFolder: false, isOnlineDoc: false, version: "v1.4", filename: "Driver_Termica_80mm_v1.4.zip", size: "18.9 MB", directLink: "#" }
+        { id: "demo_file_drv_80", isFolder: false, isOnlineDoc: false, isPdf: false, version: "v1.4", filename: "Driver_Termica_80mm_v1.4.zip", size: "18.9 MB", directLink: "#" }
     ],
     demo_folder_scr_04: [
-        { id: "demo_file_scr_sql", isFolder: false, isOnlineDoc: false, version: "-", filename: "Verificador_Integridade_DB.sql", size: "42 KB", directLink: "#" }
+        { id: "demo_file_scr_sql", isFolder: false, isOnlineDoc: false, isPdf: false, version: "-", filename: "Verificador_Integridade_DB.sql", size: "42 KB", directLink: "#" }
     ],
     demo_folder_lay_05: [
-        { id: "demo_file_lay_zip", isFolder: false, isOnlineDoc: false, version: "2026", filename: "Pacote_Etiquetas_2026.zip", size: "4.3 MB", directLink: "#" }
+        { id: "demo_file_lay_zip", isFolder: false, isOnlineDoc: false, isPdf: false, version: "2026", filename: "Pacote_Etiquetas_2026.zip", size: "4.3 MB", directLink: "#" }
     ],
     demo_folder_doc_06: [
-        { id: "demo_file_doc_01", isFolder: false, isOnlineDoc: false, version: "v1.0", filename: "Guia_Atendimento_Padrao.pdf", size: "2.1 MB", directLink: "#" },
-        { id: "demo_file_doc_02", isFolder: false, isOnlineDoc: true, version: "-", filename: "Checklist_Implantacao_Online", size: "Doc. Online", directLink: "#" }
+        { id: "demo_file_doc_01", isFolder: false, isOnlineDoc: false, isPdf: true, version: "v1.0", filename: "Guia_Atendimento_Padrao.pdf", size: "2.1 MB", directLink: "#" },
+        { id: "demo_file_doc_02", isFolder: false, isOnlineDoc: true, isPdf: false, version: "-", filename: "Checklist_Implantacao_Online", size: "Doc. Online", directLink: "#" }
     ],
     demo_folder_doc_07: [
-        { id: "demo_file_doc_03", isFolder: false, isOnlineDoc: false, version: "v2.0", filename: "Manual_Backup_e_Restore.pdf", size: "3.4 MB", directLink: "#" }
+        { id: "demo_file_doc_03", isFolder: false, isOnlineDoc: false, isPdf: true, version: "v2.0", filename: "Manual_Backup_e_Restore.pdf", size: "3.4 MB", directLink: "#" }
     ]
 };
 
@@ -186,11 +186,13 @@ async function listDriveFiles(folderId) {
         return (res.data.files || []).map(file => {
             const isFolder = file.mimeType === 'application/vnd.google-apps.folder';
             const isOnlineDoc = Boolean(file.mimeType && file.mimeType.startsWith('application/vnd.google-apps.') && !isFolder);
+            const isPdf = file.mimeType === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
 
             return {
                 id: file.id,
                 isFolder: isFolder,
                 isOnlineDoc: isOnlineDoc,
+                isPdf: isPdf,
                 version: extractVersion(file.name),
                 filename: file.name,
                 size: isFolder ? 'Subpasta' : (isOnlineDoc ? 'Doc. Online' : formatBytes(file.size)),
@@ -284,6 +286,56 @@ app.get('/api/catalog', async (req, res) => {
     } catch (error) {
         console.error('Erro na rota /api/catalog:', error.message);
         res.status(500).json({ error: 'Falha ao carregar catálogo.' });
+    }
+});
+
+// Rota de visualização inline de PDFs do Google Drive
+app.get('/api/preview/:fileId', async (req, res) => {
+    try {
+        const { fileId } = req.params;
+        if (!isValidDriveId(fileId)) {
+            return res.status(400).json({ error: 'ID de arquivo inválido.' });
+        }
+
+        if (IS_DEMO_MODE) {
+            return res.status(404).send('Visualização de PDF indisponível no Modo Demo.');
+        }
+
+        const meta = await drive.files.get({
+            fileId,
+            fields: 'name, mimeType',
+            supportsAllDrives: true
+        });
+
+        if (meta.data.mimeType !== 'application/pdf') {
+            return res.status(400).json({ error: 'Visualização direta permitida apenas para arquivos PDF.' });
+        }
+
+        const originalName = meta.data.name || 'documento.pdf';
+        const asciiName = originalName.replace(/[^\x20-\x7E]/g, '_').replace(/["\\]/g, '');
+        const encodedName = encodeURIComponent(originalName);
+
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `inline; filename="${asciiName}"; filename*=UTF-8''${encodedName}`);
+
+        const fileStream = await drive.files.get(
+            { fileId, alt: 'media', supportsAllDrives: true },
+            { responseType: 'stream' }
+        );
+
+        fileStream.data
+            .on('error', (err) => {
+                console.error(`Erro no stream do PDF [${fileId}]:`, err.message);
+                if (!res.headersSent) {
+                    res.status(500).send('Erro ao carregar o PDF.');
+                }
+            })
+            .pipe(res);
+    } catch (error) {
+        console.error('Erro na rota /api/preview:', error.message);
+        if (!res.headersSent) {
+            res.status(500).json({ error: 'Falha ao abrir o PDF.' });
+        }
     }
 });
 
