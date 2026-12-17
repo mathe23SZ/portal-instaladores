@@ -30,7 +30,7 @@ Para testar a aplicação imediatamente sem precisar configurar a API do Google 
 
 ```bash
 # 1. Clone o repositório
-git clone [https://github.com/seu-usuario/portal-instaladores.git](https://github.com/seu-usuario/portal-instaladores.git)
+git clone [https://github.com/mathe23SZ/portal-instaladores.git](https://github.com/mathe23SZ/portal-instaladores.git)
 cd portal-instaladores
 
 # 2. Instale as dependências
