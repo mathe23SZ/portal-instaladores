@@ -223,6 +223,7 @@
         let tools = [];
         let documents = [];
         let debounceTimer = null;
+        let catalogRequestVersion = 0;
 
         // Histórico de navegação dentro das subpastas
         let navigationHistory = [];
@@ -388,6 +389,7 @@
 
         // Consome o endpoint do backend Node.js
         async function fetchCatalog(query = '', forceRefresh = false) {
+            const requestVersion = ++catalogRequestVersion;
             try {
                 if (forceRefresh) refreshIcon.classList.add('fa-spin');
 
@@ -396,6 +398,7 @@
                 if (!response.ok) throw new Error('Falha ao buscar dados da API');
 
                 const data = await response.json();
+                if (requestVersion !== catalogRequestVersion) return;
                 systems = data.systems || [];
                 tools = data.tools || [];
                 documents = data.documents || [];
@@ -403,13 +406,14 @@
                 loadingState.classList.add('hidden');
                 updateView(systems, tools, documents, query);
             } catch (error) {
+                if (requestVersion !== catalogRequestVersion) return;
                 console.error('Erro:', error);
                 loadingState.innerHTML = `
                     <p class="text-red-600 dark:text-red-500 font-semibold">Erro ao comunicar com o servidor Node.js.</p>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Verifique se o backend está rodando e se o credentials.json está configurado.</p>
                 `;
             } finally {
-                refreshIcon.classList.remove('fa-spin');
+                if (requestVersion === catalogRequestVersion) refreshIcon.classList.remove('fa-spin');
             }
         }
 
@@ -671,6 +675,8 @@
         }
 
         searchInput.addEventListener('input', (e) => {
+            ++catalogRequestVersion;
+            refreshIcon.classList.remove('fa-spin');
             clearTimeout(debounceTimer);
             const searchTerm = e.target.value;
             debounceTimer = setTimeout(() => {
